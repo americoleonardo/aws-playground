@@ -1,0 +1,14 @@
+{
+  "watch": ["**/*.ts"],
+  "ext": "ts",
+  "ignore": ["dist/**/*", "node_modules/**/*"],
+  "exec": "ts-node server.ts",
+  "env": {
+    "NODE_ENV": "development",
+    "AWS_REGION": "us-east-1",
+    "AWS_ENDPOINT_URL": "http://localhost:8000",
+    "AWS_ACCESS_KEY_ID": "dummy",
+    "AWS_SECRET_ACCESS_KEY": "dummy",
+    "TABLE_NAME": "marvel-characters"
+  }
+}

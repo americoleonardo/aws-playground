@@ -1,0 +1,11 @@
+{
+  "name": "marvel-api-scripts",
+  "version": "1.0.0",
+  "description": "Scripts for Marvel API local development",
+  "scripts": {
+    "setup-db": "node setup-local-db.js"
+  },
+  "dependencies": {
+    "aws-sdk": "^2.1400.0"
+  }
+}

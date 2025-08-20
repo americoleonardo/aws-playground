@@ -1,0 +1,27 @@
+{
+    "name": "marvel-rest-api",
+    "version": "1.0.0",
+    "description": "Marvel Characters REST API with CDK",
+    "main": "index.js",
+    "scripts": {
+        "build": "tsc",
+        "watch": "tsc -w",
+        "test": "jest",
+        "cdk": "cdk",
+        "deploy": "cd cdk && npm run deploy",
+        "destroy": "cd cdk && npm run destroy",
+        "docker:up": "docker-compose up -d",
+        "docker:down": "docker-compose down",
+        "setup-local-db": "cd scripts && npm install && npm run setup-db",
+        "dev:start": "npm run docker:up && sleep 5 && npm run setup-local-db"
+    },
+    "keywords": [
+        "marvel",
+        "api",
+        "cdk",
+        "lambda",
+        "dynamodb"
+    ],
+    "author": "",
+    "license": "MIT"
+}
