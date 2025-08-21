@@ -3,11 +3,12 @@ node_modules/
 src/.env
 src/node_modules/
 src/pnpm-lock.yaml
+cdk/pnpm-lock.yaml
 cdk/node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-
+docker/dynamodb/shared-local-instance.db
 # Runtime data
 pids
 *.pid

@@ -6,7 +6,7 @@ import { MarvelRestStack } from '../lib/marvel-rest-stack';
 const app = new cdk.App();
 new MarvelRestStack(app, 'MarvelRestStack', {
   env: {
-    account: process.env.CDK_DEFAULT_ACCOUNT,
-    region: process.env.CDK_DEFAULT_REGION,
+    account: process.env.CDK_DEFAULT_ACCOUNT || process.env.AWS_ACCOUNT_ID,
+    region: process.env.CDK_DEFAULT_REGION || process.env.AWS_DEFAULT_REGION || 'us-east-1',
   },
 });
