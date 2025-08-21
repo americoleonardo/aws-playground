@@ -7,12 +7,10 @@ export class CharacterRepository {
   private tableName: string;
 
   constructor() {
-    // Configure DynamoDB for local development
     const config: any = {
       region: process.env.AWS_REGION || 'us-east-1',
     };
 
-    // If running locally, use local DynamoDB
     if (process.env.AWS_ENDPOINT_URL) {
       config.endpoint = process.env.AWS_ENDPOINT_URL;
       config.accessKeyId = process.env.AWS_ACCESS_KEY_ID || 'dummy';
@@ -23,13 +21,21 @@ export class CharacterRepository {
     this.tableName = process.env.TABLE_NAME!;
   }
 
-  async findAll(limit: number = 10, lastKey?: string): Promise<PaginatedResponse<MarvelCharacter>> {
+  async findAll(
+    limit: number = 10, 
+    lastKey?: string,
+    filters?: {
+      alias?: string;
+      teamName?: string;
+      powerName?: string;
+      creatorName?: string;
+    }
+  ): Promise<PaginatedResponse<MarvelCharacter>> {
     const params: any = {
       TableName: this.tableName,
       Limit: limit,
     };
 
-    // Adicionar paginação se lastKey for fornecido
     if (lastKey && lastKey.trim() !== '') {
       try {
         const decodedKey = JSON.parse(decodeURIComponent(lastKey));
@@ -42,112 +48,89 @@ export class CharacterRepository {
     }
 
     const result = await this.dynamodb.scan(params).promise();
+    let filteredItems = result.Items as MarvelCharacter[];
+
+    if (filters) {
+      console.log('Applying filters:', filters);
+      filteredItems = filteredItems.filter(item => {
+        let matches = true;
+
+        if (filters.alias) {
+          const itemAlias = item.alias ? item.alias.toLowerCase() : '';
+          matches = matches && itemAlias.includes(filters.alias.toLowerCase());
+        }
+
+        if (filters.teamName && item.teams) {
+          matches = matches && item.teams.some((team: string) => 
+            team.toLowerCase().includes(filters.teamName!.toLowerCase())
+          );
+        }
+
+        if (filters.powerName && item.powers) {
+          matches = matches && item.powers.some((power: string) => 
+            power.toLowerCase().includes(filters.powerName!.toLowerCase())
+          );
+        }
+
+        if (filters.creatorName && item.creators) {
+          matches = matches && item.creators.some((creator: string) => 
+            creator.toLowerCase().includes(filters.creatorName!.toLowerCase())
+          );
+        }
+
+        return matches;
+      });
+    }
+
+    console.log(`Found ${filteredItems.length} characters after filtering`);
 
     return {
-      items: result.Items as MarvelCharacter[],
-      count: result.Items?.length || 0,
+      items: filteredItems,
+      count: filteredItems.length,
       lastKey: result.LastEvaluatedKey ? encodeURIComponent(JSON.stringify(result.LastEvaluatedKey)) : undefined,
     };
   }
 
-  async findByAlias(alias: string): Promise<MarvelCharacter | null> {
-    console.log(`Repository: Searching for alias containing "${alias}"`);
-
+  async findById(id: string): Promise<MarvelCharacter | null> {
+    console.log(`Repository: Searching for character with ID "${id}"`);
+    
     const params = {
       TableName: this.tableName,
+      Key: { id }
     };
 
-    const result = await this.dynamodb.scan(params).promise();
-    console.log(`Found ${result.Items?.length || 0} character records`);
-
-    // Busca case-insensitive no resultado
-    const character = result.Items?.find(item => {
-      const itemAlias = item.alias ? item.alias.toLowerCase() : '';
-      const searchAlias = alias.toLowerCase();
-      const matches = itemAlias.includes(searchAlias);
-
-      if (matches) {
-        console.log(`Match found: "${item.alias}" contains "${alias}"`);
-      }
-
-      return matches;
-    });
-
-    if (!character) {
-      console.log(`No character found with alias containing "${alias}"`);
-      console.log('Available characters:', result.Items?.map(item => item.alias));
+    const result = await this.dynamodb.get(params).promise();
+    
+    if (!result.Item) {
+      console.log(`No character found with ID "${id}"`);
+      return null;
     }
 
-    return character ? character as MarvelCharacter : null;
+    console.log(`Character found: ${result.Item.alias}`);
+    return result.Item as MarvelCharacter;
   }
 
-  async findByTeam(teamName: string): Promise<MarvelCharacter[]> {
-    console.log(`Repository: Searching for characters in team containing "${teamName}"`);
-
+  async findByAlias(alias: string): Promise<MarvelCharacter | null> {
+    console.log(`Repository: Searching for character with alias "${alias}"`);
+    
     const params = {
       TableName: this.tableName,
     };
 
     const result = await this.dynamodb.scan(params).promise();
+    
+    const character = result.Items?.find(item => {
+      const itemAlias = item.alias ? item.alias.toLowerCase() : '';
+      return itemAlias === alias.toLowerCase();
+    });
+    
+    if (character) {
+      console.log(`Character found with alias: ${character.alias}`);
+      return character as MarvelCharacter;
+    }
 
-    // Filtrar personagens que têm o team (case-insensitive e like)
-    const characters = result.Items?.filter(item => {
-      if (item.teams && Array.isArray(item.teams)) {
-        return item.teams.some((team: string) =>
-          team.toLowerCase().includes(teamName.toLowerCase())
-        );
-      }
-      return false;
-    }) || [];
-
-    console.log(`Found ${characters.length} characters in team containing "${teamName}"`);
-    return characters as MarvelCharacter[];
-  }
-
-  async findByPower(powerName: string): Promise<MarvelCharacter[]> {
-    console.log(`Repository: Searching for characters with power containing "${powerName}"`);
-
-    const params = {
-      TableName: this.tableName,
-    };
-
-    const result = await this.dynamodb.scan(params).promise();
-
-    // Filtrar personagens que têm o power (case-insensitive e like)
-    const characters = result.Items?.filter(item => {
-      if (item.powers && Array.isArray(item.powers)) {
-        return item.powers.some((power: string) =>
-          power.toLowerCase().includes(powerName.toLowerCase())
-        );
-      }
-      return false;
-    }) || [];
-
-    console.log(`Found ${characters.length} characters with power containing "${powerName}"`);
-    return characters as MarvelCharacter[];
-  }
-
-  async findByCreator(creatorName: string): Promise<MarvelCharacter[]> {
-    console.log(`Repository: Searching for characters by creator containing "${creatorName}"`);
-
-    const params = {
-      TableName: this.tableName,
-    };
-
-    const result = await this.dynamodb.scan(params).promise();
-
-    // Filtrar personagens que têm o creator (case-insensitive e like)
-    const characters = result.Items?.filter(item => {
-      if (item.creators && Array.isArray(item.creators)) {
-        return item.creators.some((creator: string) =>
-          creator.toLowerCase().includes(creatorName.toLowerCase())
-        );
-      }
-      return false;
-    }) || [];
-
-    console.log(`Found ${characters.length} characters by creator containing "${creatorName}"`);
-    return characters as MarvelCharacter[];
+    console.log(`No character found with alias "${alias}"`);
+    return null;
   }
 
   async create(characterData: CreateCharacterRequest): Promise<MarvelCharacter> {
@@ -156,7 +139,6 @@ export class CharacterRepository {
       id: uuidv4(),
     };
 
-    // Simplesmente salvar o personagem principal
     const params = {
       TableName: this.tableName,
       Item: newCharacter

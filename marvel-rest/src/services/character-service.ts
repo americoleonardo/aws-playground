@@ -1,5 +1,5 @@
 import { CharacterRepository } from '../repositories/character-repository';
-import { MarvelCharacter, CreateCharacterRequest, PaginatedResponse, CharactersByAttributeResponse } from '../domain/character';
+import { MarvelCharacter, CreateCharacterRequest, PaginatedResponse } from '../domain/character';
 
 export class CharacterService {
   private characterRepository: CharacterRepository;
@@ -8,65 +8,32 @@ export class CharacterService {
     this.characterRepository = new CharacterRepository();
   }
 
-  async getAllCharacters(limit?: number, lastKey?: string): Promise<PaginatedResponse<MarvelCharacter>> {
+  async getAllCharacters(
+    limit?: number,
+    lastKey?: string,
+    filters?: {
+      alias?: string;
+      teamName?: string;
+      powerName?: string;
+      creatorName?: string;
+    }
+  ): Promise<PaginatedResponse<MarvelCharacter>> {
     const parsedLimit = limit ? Math.min(Math.max(1, limit), 100) : 10;
-    return await this.characterRepository.findAll(parsedLimit, lastKey);
+    return await this.characterRepository.findAll(parsedLimit, lastKey, filters);
   }
 
-  async getCharacterByAlias(alias: string): Promise<MarvelCharacter> {
-    if (!alias || alias.trim() === '') {
-      throw new Error('Alias is required');
+  async getCharacterById(id: string): Promise<MarvelCharacter> {
+    if (!id || id.trim() === '') {
+      throw new Error('Character ID is required');
     }
 
-    console.log(`Searching for character with alias containing: "${alias}" (case-insensitive)`);
-    const character = await this.characterRepository.findByAlias(alias);
+    console.log(`Searching for character with ID: "${id}"`);
+    const character = await this.characterRepository.findById(id);
     if (!character) {
-      throw new Error(`No character found with alias containing "${alias}"`);
+      throw new Error(`No character found with ID "${id}"`);
     }
 
     return character;
-  }
-
-  async getCharactersByTeam(teamName: string): Promise<CharactersByAttributeResponse> {
-    if (!teamName || teamName.trim() === '') {
-      throw new Error('Team name is required');
-    }
-
-    console.log(`Searching for characters in team containing: "${teamName}" (case-insensitive)`);
-    const characters = await this.characterRepository.findByTeam(teamName);
-    
-    return {
-      data: characters,
-      count: characters.length,
-    };
-  }
-
-  async getCharactersByPower(powerName: string): Promise<CharactersByAttributeResponse> {
-    if (!powerName || powerName.trim() === '') {
-      throw new Error('Power name is required');
-    }
-
-    console.log(`Searching for characters with power containing: "${powerName}" (case-insensitive)`);
-    const characters = await this.characterRepository.findByPower(powerName);
-    
-    return {
-      data: characters,
-      count: characters.length,
-    };
-  }
-
-  async getCharactersByCreator(creatorName: string): Promise<CharactersByAttributeResponse> {
-    if (!creatorName || creatorName.trim() === '') {
-      throw new Error('Creator name is required');
-    }
-
-    console.log(`Searching for characters by creator containing: "${creatorName}" (case-insensitive)`);
-    const characters = await this.characterRepository.findByCreator(creatorName);
-    
-    return {
-      data: characters,
-      count: characters.length,
-    };
   }
 
   async createCharacter(characterData: CreateCharacterRequest): Promise<MarvelCharacter> {
@@ -82,9 +49,10 @@ export class CharacterService {
       throw new Error('At least one power is required');
     }
 
+    console.log(`Checking if alias "${characterData.alias}" already exists`);
     const existingCharacter = await this.characterRepository.findByAlias(characterData.alias);
     if (existingCharacter) {
-      throw new Error('Character with this alias already exists');
+      throw new Error(`Character with alias "${characterData.alias}" already exists`);
     }
 
     return await this.characterRepository.create(characterData);

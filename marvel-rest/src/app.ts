@@ -3,11 +3,9 @@ import { characterRoutes } from './routes/character-routes';
 
 const app = express();
 
-// Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// CORS
 app.use((req, res, next) => {
   res.header('Access-Control-Allow-Origin', '*');
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
@@ -28,7 +26,6 @@ app.get('/health', (req, res) => {
   });
 });
 
-// Routes
 app.use('/', characterRoutes);
 
 app.use('*', (req, res) => {
@@ -39,7 +36,6 @@ app.use('*', (req, res) => {
   });
 });
 
-// Error handler
 app.use((error: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
   console.error('Unhandled error:', error);
   const errorMessage = error instanceof Error ? error.message : 'Unknown error';
